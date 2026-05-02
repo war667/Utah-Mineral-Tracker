@@ -1,0 +1,12 @@
+services:
+  mineral-tracker:
+    build: .
+    container_name: mineral-tracker
+    ports:
+      - "8083:80"
+    volumes:
+      - mineral-data:/data
+    restart: unless-stopped
+
+volumes:
+  mineral-data:

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utah Mineral Lease Tracker 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'JetBrains Mono','Courier New',monospace;background:#0a0f1a;color:#e2e8f0;min-height:100vh;padding:20px}
+  .container{max-width:1300px;margin:0 auto}
+  h1{font-size:20px;font-weight:700;letter-spacing:.05em;background:linear-gradient(135deg,#a855f7,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .subtitle{font-size:11px;color:#64748b;margin-top:4px;letter-spacing:.06em}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;border-bottom:1px solid #1e293b;padding-bottom:14px}
+  .program-tabs{display:flex;gap:0;margin-bottom:20px}
+  .program-tab{padding:12px 32px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;border:1px solid #1e293b;background:#111827;color:#475569;transition:all .2s;user-select:none}
+  .program-tab:first-child{border-radius:8px 0 0 8px}
+  .program-tab:last-child{border-radius:0 8px 8px 0}
+  .program-tab.active{color:#fff;border-color:var(--accent)}
+  .program-tab:hover:not(.active){color:#94a3b8}
+
+  .sale-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:20px}
+  .sale-card{background:#111827;border:1px solid #1e293b;border-radius:10px;padding:18px;position:relative;overflow:hidden}
+  .sale-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+  .sale-card h3{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;letter-spacing:.04em}
+  .sale-card .sale-meta{font-size:11px;color:#94a3b8;line-height:1.8}
+  .sale-card .sale-meta b{color:#e2e8f0}
+  .sale-card .sale-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .sale-link{font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid var(--accent);color:var(--accent);text-decoration:none;font-family:inherit;font-weight:600;transition:all .2s}
+  .sale-link:hover{background:var(--accent);color:#fff}
+  .status-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;letter-spacing:.06em;margin-left:8px}
+  .status-open{background:#166534;color:#86efac}
+  .status-upcoming{background:#1e40af;color:#93c5fd}
+  .status-closed{background:#7f1d1d;color:#fca5a5}
+  .status-protest{background:#854d0e;color:#fcd34d}
+
+  .section-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:.05em;border-bottom:1px solid #1e293b;padding-bottom:8px}
+  .update-bar{background:#111827;border:1px solid #1e293b;border-radius:8px;padding:14px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .update-bar textarea{flex:1;min-width:300px;height:80px;background:#0a0f1a;color:#e2e8f0;border:1px dashed #334155;border-radius:6px;padding:10px;font-family:inherit;font-size:11px;resize:vertical}
+  .update-bar textarea:focus{outline:none;border-color:var(--accent)}
+  .update-bar textarea::placeholder{color:#475569}
+  .parse-msg{font-size:11px;padding:8px 12px;border-radius:6px;margin-bottom:12px}
+  .parse-ok{background:#0a1f0a;border:1px solid #166534;color:#86efac}
+  .parse-err{background:#1c1117;border:1px solid #7f1d1d;color:#fca5a5}
+  .controls{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .btn{padding:8px 18px;border-radius:6px;border:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.04em;transition:all .2s}
+  .btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.15)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-green{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff}
+  .btn-outline{background:transparent;border:1px solid;font-weight:600}
+  .btn-orange{border-color:#f97316;color:#f97316}
+  .btn-blue{border-color:#3b82f6;color:#3b82f6}
+  .btn-purple{border-color:#a855f7;color:#a855f7}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px}
+  .filter-bar select{background:#111827;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px 8px;font-family:inherit;font-size:11px}
+  .table-wrap{overflow-x:auto;border-radius:8px;border:1px solid #1e293b}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  thead tr{background:#111827;position:sticky;top:0;z-index:2}
+  th{padding:8px 6px;text-align:left;font-weight:600;color:#64748b;font-size:9px;letter-spacing:.1em;border-bottom:1px solid #1e293b;white-space:nowrap;cursor:pointer}
+  th:hover{color:var(--accent)}
+  td{padding:6px;border-bottom:1px solid rgba(30,41,59,.1)}
+  tr:nth-child(even){background:#0f172a}
+  tr:nth-child(odd){background:#0a0f1a}
+  .mono{font-family:monospace;font-size:10px;color:#94a3b8}
+  .ellipsis{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .note-input{background:transparent;color:#e2e8f0;border:1px solid transparent;border-radius:3px;padding:3px 6px;font-family:inherit;font-size:10px;width:100%;min-width:120px}
+  .note-input:focus{outline:none;border-color:var(--accent);background:#111827}
+  .note-input::placeholder{color:#334155}
+  .note-cell{min-width:130px}
+  .count-badge{font-size:11px;font-weight:600}
+  .resource-links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .footer{font-size:9px;color:#475569;margin-top:12px;line-height:1.5}
+  .footer a{color:#3b82f6}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#0a0f1a}::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>UTAH MINERAL LEASE TRACKER 2026</h1>
+      <div class="subtitle">BLM OIL &amp; GAS • SITLA MINERALS &amp; LAND SALES &nbsp;•&nbsp;<span id="lastUpdated"></span></div>
+    </div>
+    <div id="authBar" style="display:none;align-items:center;gap:10px;font-size:11px;flex-shrink:0">
+      <span style="color:#64748b">Logged in as <span id="userInfo" style="color:#22c55e;font-weight:600"></span></span>
+      <button onclick="fetch('/api/logout').then(()=>{document.cookie='session=;path=/;max-age=0';location.reload();})" style="padding:5px 12px;border-radius:4px;border:1px solid #334155;background:transparent;color:#94a3b8;font-family:inherit;font-size:10px;cursor:pointer">LOGOUT</button>
+    </div>
+  </div>
+
+  <div class="program-tabs">
+    <div class="program-tab active" onclick="switchProgram('blm')" id="tab-blm">BLM OIL &amp; GAS</div>
+    <div class="program-tab" onclick="switchProgram('sitla')" id="tab-sitla">SITLA MINERALS &amp; LAND</div>
+  </div>
+
+  <!-- Upcoming Sales Cards -->
+  <div id="saleCards" class="sale-cards"></div>
+
+  <!-- Resource Links -->
+  <div id="resourceLinks" class="resource-links"></div>
+
+  <!-- Paste & Parse -->
+  <div class="section-title" id="parseTitle">PARCEL LIST — PASTE FROM SOURCE DOCUMENT</div>
+  <div class="update-bar">
+    <textarea id="pasteArea" placeholder="Paste parcel list from BLM NCLS document or SITLA offering list..."></textarea>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="btn btn-green" onclick="parseInput()">PARSE &amp; ADD</button>
+      <button class="btn btn-outline btn-orange" onclick="document.getElementById('pasteArea').value=''">CLEAR</button>
+    </div>
+  </div>
+  <div id="parseResult" style="display:none"></div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button id="btnGPX" class="btn btn-outline btn-orange" onclick="downloadGPX()" style="display:none">↓ GPX (onX)</button>
+    <button id="btnCSV" class="btn btn-outline btn-blue" onclick="downloadCSV()" style="display:none">↓ CSV (Google)</button>
+    <span id="countBadge" class="count-badge" style="color:#a855f7"></span>
+  </div>
+
+  <!-- Table -->
+  <div class="toolbar">
+    <div style="font-size:10px;color:#64748b" id="tableInfo"></div>
+    <div class="filter-bar">
+      <select id="filterCounty" onchange="renderTable()">
+        <option value="all">All counties</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap" style="max-height:50vh;overflow-y:auto">
+    <table><thead><tr>
+      <th onclick="sortBy('parcel')">#</th>
+      <th onclick="sortBy('offeringType')">Type</th>
+      <th onclick="sortBy('legal')">Legal Description</th>
+      <th onclick="sortBy('county')">County</th>
+      <th onclick="sortBy('acres')">Acres</th>
+      <th onclick="sortBy('highBid')">High Bid</th>
+      <th onclick="sortBy('winner')">Winner</th>
+      <th onclick="sortBy('notes')">Notes</th>
+    </tr></thead><tbody id="tableBody"></tbody></table>
+  </div>
+
+  <p class="footer">
+    BLM: <a href="https://www.blm.gov/programs/energy-and-minerals/oil-and-gas/leasing/regional-lease-sales/utah" target="_blank">Regional Lease Sales</a> •
+    <a href="https://nflss.blm.gov/s/sales" target="_blank">NFLSS</a> •
+    <a href="https://www.energynet.com" target="_blank">EnergyNet (Bidding)</a> •
+    SITLA: <a href="https://trustlands.utah.gov/work-with-us/sales-leases/" target="_blank">Sales &amp; Leases</a> •
+    <a href="https://trustlands.utah.gov/tools/maps/" target="_blank">Trust Lands Map</a>
+  </p>
+</div>
+
+<script>
+// ===== PROGRAM CONFIG =====
+const PROGRAMS = {
+  blm: {
+    name: "BLM Oil & Gas Lease Sales",
+    accent: "#6366f1",
+    sales: [
+      {
+        id: "q2-2026",
+        title: "Q2 2026 — June 24, 2026",
+        status: "protest",
+        statusLabel: "PROTEST PERIOD",
+        meta: [
+          "Auction: <b>June 24, 2026</b> via EnergyNet",
+          "Parcels: <b>39 parcels</b> — 54,114 acres",
+          "Counties: <b>Grand, San Juan, Uintah</b>",
+          "Field Offices: Vernal, Moab",
+          "Protest Period: Apr 23 – <b>May 26, 2026</b>",
+        ],
+        links: [
+          {label:"ePlanning / Parcel Maps", url:"https://eplanning.blm.gov/Project-Home/?id=6FAD61FA-A7F2-F011-8407-001DD80BCF93"},
+          {label:"Register on EnergyNet", url:"https://www.energynet.com"},
+          {label:"NCLS & Documents", url:"https://eplanning.blm.gov/documents?id=6FAD61FA-A7F2-F011-8407-001DD80BCF93"},
+          {label:"Shapefiles / Map Data", url:"https://eplanning.blm.gov/map-data?id=6FAD61FA-A7F2-F011-8407-001DD80BCF93"},
+        ],
+      },
+      {
+        id: "q3-2026",
+        title: "Q3 2026 — September (TBD)",
+        status: "upcoming",
+        statusLabel: "SCOPING",
+        meta: [
+          "Parcels: <b>35 parcels</b> — 34,655 acres",
+          "Scoping closed: Apr 15, 2026",
+          "Comment period: TBD",
+        ],
+        links: [
+          {label:"ePlanning / Scoping", url:"https://eplanning.blm.gov/Project-Home/?id=75927"},
+        ],
+      },
+    ],
+    resources: [
+      {label:"BLM Utah Lease Sales", url:"https://www.blm.gov/programs/energy-and-minerals/oil-and-gas/leasing/regional-lease-sales/utah"},
+      {label:"NFLSS (Nominate Lands)", url:"https://nflss.blm.gov/s/sales"},
+      {label:"EnergyNet (Bid)", url:"https://www.energynet.com"},
+      {label:"ePlanning", url:"https://eplanning.blm.gov"},
+    ],
+  },
+  sitla: {
+    name: "SITLA Minerals & Land Sales",
+    accent: "#16a34a",
+    sales: [
+      {
+        id: "mineral-q2-2026",
+        title: "Mineral Lease Offering — June 12, 2026",
+        status: "open",
+        statusLabel: "ACCEPTING NOMINATIONS",
+        meta: [
+          "Auction: <b>June 12, 2026</b> via EnergyNet",
+          "Commodities: Oil, gas, hydrocarbons, coal, potash, phosphate, salts, gemstones, industrial sands, and more",
+          "Nominations due: <b>April 10, 2026 at 5pm</b>",
+        ],
+        links: [
+          {label:"Current Listings", url:"https://www.energynet.com/property_listing.pl"},
+          {label:"Nominate Land", url:"https://trustlands.utah.gov/work-with-us/energy-minerals/nomination/"},
+          {label:"Feb 2026 Results", url:"https://trustlands.utah.gov/wp-content/uploads/2026/02/UT-2026-Q1-Bid-Summary-Report-1.pdf"},
+          {label:"2026 Schedule", url:"https://trustlands.utah.gov/wp-content/uploads/2026/02/2026-Competitive-Mineral-Lease-Auction-Schedule-2.pdf"},
+        ],
+      },
+      {
+        id: "land-2026",
+        title: "Land Sale Auction — June 5-10, 2026",
+        status: "upcoming",
+        statusLabel: "UPCOMING",
+        meta: [
+          "Online auction: <b>June 5-10, 2026</b> via EnergyNet",
+          "Parcels: TBD — info coming soon",
+          "Pre-registration required",
+        ],
+        links: [
+          {label:"Auction Info & Register", url:"https://www.energynet.com/govt_listing.pl?sg=6112"},
+          {label:"Previous Auctions", url:"https://trustlands.utah.gov/work-with-us/surface/land-sales/"},
+          {label:"Trust Lands Map", url:"https://trustlands.utah.gov/tools/maps/"},
+        ],
+      },
+    ],
+    resources: [
+      {label:"SITLA Sales & Leases", url:"https://trustlands.utah.gov/work-with-us/sales-leases/"},
+      {label:"Energy & Minerals", url:"https://trustlands.utah.gov/work-with-us/energy-minerals/"},
+      {label:"Trust Lands Map/GIS", url:"https://trustlands.utah.gov/tools/maps/"},
+      {label:"Past Mineral Auctions", url:"https://trustlands.utah.gov/work-with-us/energy-minerals/past-auctions/"},
+      {label:"EnergyNet (Bid)", url:"https://www.energynet.com"},
+      {label:"Contact: Rachel Boyack", url:"tel:801-538-5157"},
+    ],
+  },
+};
+
+// ===== STATE =====
+let currentProgram = "blm";
+let programData = {
+  blm: { parcels: [], notes: {} },
+  sitla: { parcels: [], notes: {} },
+};
+let sortField = "parcel", sortDir = 1;
+
+function cur() { return programData[currentProgram]; }
+function cfg() { return PROGRAMS[currentProgram]; }
+
+// ===== PROGRAM SWITCHING =====
+function switchProgram(prog) {
+  currentProgram = prog;
+  document.querySelectorAll('.program-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + prog).classList.add('active');
+  document.documentElement.style.setProperty('--accent', cfg().accent);
+  document.getElementById('tab-' + prog).style.background = cfg().accent;
+  renderSaleCards();
+  renderResources();
+  renderTable();
+  updateCountyFilter();
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('parseResult').style.display = 'none';
+}
+
+// ===== SALE CARDS =====
+function renderSaleCards() {
+  const cards = cfg().sales.map(s => {
+    const statusCls = s.status === "open" ? "status-open" : s.status === "protest" ? "status-protest" : s.status === "upcoming" ? "status-upcoming" : "status-closed";
+    return `<div class="sale-card">
+      <h3>${s.title} <span class="status-badge ${statusCls}">${s.statusLabel}</span></h3>
+      <div class="sale-meta">${s.meta.map(m => m).join('<br>')}</div>
+      <div class="sale-links">${s.links.map(l => `<a href="${l.url}" target="_blank" class="sale-link">${l.label} ↗</a>`).join('')}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('saleCards').innerHTML = cards;
+}
+
+function renderResources() {
+  document.getElementById('resourceLinks').innerHTML = cfg().resources.map(l =>
+    `<a href="${l.url}" target="_blank" class="sale-link">${l.label} ↗</a>`
+  ).join('');
+}
+
+// ===== PARSER =====
+function parseInput() {
+  const text = document.getElementById("pasteArea").value.trim();
+  if (!text) { showPR("Paste the parcel list first.", "err"); return; }
+
+  const d = cur();
+  let found = [];
+
+  // ===== SITLA FORMAT =====
+  // "Unit: N ML NNNNN.N TWP RNG Section County Acreage"
+  const sitlaRx = /Unit:\s*(\d+)\s+(?:ML\s*[\d.]+\s+)?(\d+[NS])\s+(\d+[EW])\s+(\d+)\s+(\w+)\s+([\d,.]+)/g;
+  let m;
+  const unitPositions = []; // track where each unit starts for context extraction
+  while ((m = sitlaRx.exec(text)) !== null) {
+    unitPositions.push({ idx: m.index, unit: parseInt(m[1]) });
+    found.push({
+      parcel: `Unit ${m[1]}`,
+      legal: `T${m[2]} R${m[3]} Sec ${m[4]}`,
+      acres: parseFloat(m[6].replace(/,/g, "")),
+      county: m[5],
+      fieldOffice: "",
+      stipulations: "",
+      highBid: 0,
+      winner: "",
+      offeringType: "",
+    });
+  }
+
+  // Extract offering types, legal descriptions, high bids, and winners
+  if (found.length > 0) {
+    // Find offering type headers
+    let currentType = "";
+    const typeRx = /State\s+(.+?)\s+Lease Sale\s*\|\s*Utah TLA/g;
+    const types = [];
+    while ((m = typeRx.exec(text)) !== null) types.push({ idx: m.index, type: m[1].trim() });
+
+    // For each unit, find its offering type and extract high bid + legal
+    for (let i = 0; i < found.length; i++) {
+      const pos = unitPositions[i].idx;
+      // Find offering type
+      for (const t of types) { if (t.idx < pos) currentType = t.type; }
+      found[i].offeringType = currentType;
+      found[i].stipulations = currentType;
+
+      // Extract text block for this unit (between this unit and next unit or end)
+      const nextPos = i + 1 < unitPositions.length ? unitPositions[i + 1].idx : text.length;
+      const block = text.substring(pos, nextPos);
+
+      // Find high bid amount (last dollar amount on a line by itself or after legal)
+      const bidMatches = [...block.matchAll(/\$([\d,]+\.?\d*)/g)];
+      // The high bid is typically the FIRST dollar amount after "Filing Fee" line that's large
+      // Or we can look for the pattern: after all "Sealed Bid:" entries
+      const sealedBids = [...block.matchAll(/Sealed Bid:\s*(.+?)(?:\s+\$([\d,]+\.?\d*))?$/gm)];
+      if (sealedBids.length > 0 && sealedBids[0][1] && !sealedBids[0][1].includes("No Bids")) {
+        // Winner is first sealed bid entry (highest bidder)
+        found[i].winner = sealedBids[0][1].replace(/\s+\$[\d,.]+/, "").trim();
+      }
+      // High bid: look for largest dollar amount that's not Filing Fee ($50)
+      if (bidMatches.length > 0) {
+        let maxBid = 0;
+        for (const bm of bidMatches) {
+          const val = parseFloat(bm[1].replace(/,/g, ""));
+          if (val > maxBid && val > 100) maxBid = val;
+        }
+        found[i].highBid = maxBid;
+      }
+
+      // Extract legal description (text in ALL CAPS with lot references)
+      const legalMatch = block.match(/((?:LOTS?\s|ALL|[NSEW][24]|PART OF|TRACT|LESS|ROW|AKA)[\s\S]*?)(?:\$|Sealed Bid|2\/23\/2026)/i);
+      if (legalMatch) {
+        let legal = legalMatch[1].replace(/\n/g, " ").replace(/\s+/g, " ").trim();
+        if (legal.length > 10) found[i].legal += " — " + legal.substring(0, 150);
+      }
+    }
+    showPR(`Detected <b>SITLA format</b>: ${found.length} units parsed across ${types.length} offering type(s): ${types.map(t => t.type).join(", ")}`, "ok");
+  }
+
+  // ===== BLM FORMAT =====
+  if (found.length === 0) {
+    const lines = text.split(/\n/);
+    for (const line of lines) {
+      // BLM: parcel# Township Range Section Acres County
+      let lm = line.match(/^\s*(\d{1,4})\s+(T\d+[NS]\s*R\d+[EW]\s*[Ss]ec[tion]*\.?\s*[\d,\s:]+.*?)\s+([\d,.]+)\s+([\w\s]+?)(?:County|FO|Field)/i);
+      if (lm) {
+        found.push({
+          parcel: parseInt(lm[1]),
+          legal: lm[2].trim().substring(0, 120),
+          acres: parseFloat(lm[3].replace(/,/g, "")),
+          county: lm[4]?.trim() || "",
+          fieldOffice: "",
+          stipulations: "",
+          highBid: 0,
+          winner: "",
+          offeringType: "Oil & Gas",
+        });
+        continue;
+      }
+      // Simpler BLM
+      lm = line.match(/^\s*(\d{1,4})\s+(T\d+[NS].*?)$/i);
+      if (lm) {
+        found.push({
+          parcel: parseInt(lm[1]),
+          legal: lm[2].trim().substring(0, 200),
+          acres: 0, county: "", fieldOffice: "", stipulations: "",
+          highBid: 0, winner: "", offeringType: "Oil & Gas",
+        });
+      }
+    }
+    if (found.length > 0) showPR(`Detected <b>BLM format</b>: ${found.length} parcels parsed`, "ok");
+  }
+
+  if (found.length === 0) {
+    showPR("Could not parse parcels. Supported formats: SITLA bid results (Unit: N ...) and BLM NCLS parcel lists.", "err");
+    return;
+  }
+
+  // Add to data
+  const existing = new Set(d.parcels.map(p => String(p.parcel)));
+  let added = 0;
+  for (const f of found) {
+    if (!existing.has(String(f.parcel))) { d.parcels.push(f); added++; }
+    else { const ex = d.parcels.find(p => String(p.parcel) === String(f.parcel)); if (ex) { ex.highBid = f.highBid; ex.winner = f.winner; } }
+  }
+  saveData();
+  renderTable();
+  updateCountyFilter();
+  showPR(`Parsed <b>${found.length}</b> units, <b>${added}</b> new added. Total: ${d.parcels.length}`, "ok");
+}
+
+function showPR(h, t) {
+  const el = document.getElementById("parseResult");
+  el.innerHTML = h;
+  el.className = "parse-msg " + (t === "ok" ? "parse-ok" : "parse-err");
+  el.style.display = "block";
+}
+
+// ===== TABLE =====
+function sortBy(f) { if (sortField === f) sortDir *= -1; else { sortField = f; sortDir = f === "acres" ? -1 : 1; } renderTable(); }
+function saveNote(parcel, v) { cur().notes[parcel] = v; saveData(); }
+
+function updateCountyFilter() {
+  const counties = [...new Set(cur().parcels.map(p => p.county).filter(c => c))];
+  const sel = document.getElementById('filterCounty');
+  sel.innerHTML = '<option value="all">All counties</option>' + counties.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+function renderTable() {
+  const d = cur();
+  const countyFilter = document.getElementById('filterCounty')?.value || "all";
+  let list = d.parcels.filter(p => countyFilter === "all" || p.county === countyFilter);
+  list.sort((a, b) => {
+    if (sortField === "notes") return sortDir * (d.notes[a.parcel] || "").localeCompare(d.notes[b.parcel] || "");
+    let va = a[sortField], vb = b[sortField];
+    if (typeof va === "number") return sortDir * (va - vb);
+    return sortDir * String(va).localeCompare(String(vb));
+  });
+
+  document.getElementById('tableInfo').textContent = `${list.length} parcels`;
+  document.getElementById('tableBody').innerHTML = list.map(r => {
+    const nv = (d.notes[r.parcel] || "").replace(/"/g, "&quot;");
+    const bidColor = r.highBid > 0 ? "#22c55e" : "#475569";
+    const typeColor = (r.offeringType||"").includes("Oil") ? "#6366f1" : (r.offeringType||"").includes("Metal") ? "#f97316" : (r.offeringType||"").includes("Limestone") ? "#94a3b8" : (r.offeringType||"").includes("Gem") ? "#a855f7" : (r.offeringType||"").includes("Clay") ? "#ca8a04" : "#64748b";
+    return `<tr>
+      <td style="color:var(--accent);font-weight:700">${r.parcel}</td>
+      <td style="color:${typeColor};font-size:9px;font-weight:600;white-space:nowrap">${r.offeringType || '—'}</td>
+      <td class="ellipsis" title="${r.legal}" style="max-width:220px">${r.legal}</td>
+      <td>${r.county}</td>
+      <td style="font-weight:600">${r.acres > 0 ? r.acres.toLocaleString() : '—'}</td>
+      <td style="color:${bidColor};font-weight:600">${r.highBid > 0 ? '$' + r.highBid.toLocaleString() : 'No bids'}</td>
+      <td class="ellipsis" style="max-width:160px;font-size:10px" title="${r.winner||''}">${r.winner || '—'}</td>
+      <td class="note-cell"><input class="note-input" type="text" placeholder="Add note..." value="${nv}" onchange="saveNote('${r.parcel}',this.value)"/></td>
+    </tr>`;
+  }).join('');
+
+  if (d.parcels.length > 0) {
+    document.getElementById('btnGPX').style.display = 'inline-block';
+    document.getElementById('btnCSV').style.display = 'inline-block';
+    document.getElementById('countBadge').textContent = `${d.parcels.length} parcels tracked`;
+  } else {
+    document.getElementById('btnGPX').style.display = 'none';
+    document.getElementById('btnCSV').style.display = 'none';
+    document.getElementById('countBadge').textContent = '';
+  }
+}
+
+// ===== EXPORTS =====
+function dl(c, f, m) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c], { type: m })); a.download = f; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+function ds() { return new Date().toISOString().slice(0, 10); }
+
+function downloadCSV() {
+  const d = cur();
+  let c = "Unit,Type,Legal Description,County,Acres,High Bid,Winner,Notes\n";
+  for (const r of d.parcels) {
+    const nt = (d.notes[r.parcel] || "").replace(/"/g, '""');
+    const legal = (r.legal||"").replace(/"/g, '""');
+    c += `"${r.parcel}","${r.offeringType||''}","${legal}","${r.county}",${r.acres},"${r.highBid > 0 ? '$'+r.highBid.toLocaleString() : 'No bids'}","${r.winner||''}","${nt}"\n`;
+  }
+  dl(c, `${currentProgram}_parcels_${ds()}.csv`, "text/csv");
+}
+
+function downloadGPX() {
+  // GPX with legal description as name (no coordinates for mineral leases typically)
+  const d = cur();
+  let g = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="UtahMineralTracker" xmlns="http://www.topografix.com/GPX/1/1">\n`;
+  // Note: mineral lease parcels don't have point coordinates, so export as metadata only
+  g += `<!-- Note: BLM/SITLA parcels use legal descriptions (Township/Range/Section), not point coordinates. Use shapefiles from ePlanning for GIS mapping. -->\n`;
+  g += `</gpx>`;
+  dl(g, `${currentProgram}_parcels_${ds()}.gpx`, "application/gpx+xml");
+  alert("Note: BLM/SITLA parcels use legal descriptions (T/R/S), not GPS coordinates. For GIS mapping, download the shapefiles from ePlanning or Trust Lands GIS.");
+}
+
+// ===== PERSISTENCE =====
+function saveData() {
+  try {
+    localStorage.setItem("utahMineralTracker", JSON.stringify({ data: programData, updated: new Date().toISOString() }));
+  } catch {}
+  // Also try server if available
+  fetch(`/api/data/minerals_${currentProgram}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ parcels: cur().parcels, notes: cur().notes, updated: new Date().toISOString() })
+  }).catch(() => {});
+}
+
+async function loadData() {
+  // Try server first
+  for (const prog of ["blm", "sitla"]) {
+    try {
+      const r = await fetch(`/api/data/minerals_${prog}`);
+      if (r.ok) {
+        const d = await r.json();
+        if (d.parcels && d.parcels.length > 0) {
+          programData[prog] = { parcels: d.parcels, notes: d.notes || {} };
+          continue;
+        }
+      }
+    } catch {}
+  }
+  // Fallback to localStorage
+  try {
+    const s = localStorage.getItem("utahMineralTracker");
+    if (s) {
+      const d = JSON.parse(s);
+      if (d.data) {
+        if (d.data.blm?.parcels?.length > 0) programData.blm = d.data.blm;
+        if (d.data.sitla?.parcels?.length > 0) programData.sitla = d.data.sitla;
+      }
+      if (d.updated) document.getElementById("lastUpdated").textContent = `Updated: ${new Date(d.updated).toLocaleString()}`;
+    }
+  } catch {}
+}
+
+// ===== INIT =====
+(async function() {
+  await loadData();
+  switchProgram("blm");
+  try { const r = await fetch('/api/me'); if (r.ok) { const d = await r.json(); document.getElementById('userInfo').textContent = d.user; document.getElementById('authBar').style.display = 'flex'; } } catch {}
+})();
+</script>
+</body>
+</html>
