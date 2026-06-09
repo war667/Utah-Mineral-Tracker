@@ -2,8 +2,13 @@ services:
   mineral-tracker:
     build: .
     container_name: mineral-tracker
-    ports:
-      - "8083:80"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.mineral.rule=Host(`mineral.angrypacket.net`)"
+      - "traefik.http.routers.mineral.entrypoints=websecure"
+      - "traefik.http.routers.mineral.tls=true"
+      - "traefik.http.routers.mineral.tls.certresolver=letsencrypt"
+      - "traefik.http.services.mineral.loadbalancer.server.port=80"
     volumes:
       - mineral-data:/data
     restart: unless-stopped
